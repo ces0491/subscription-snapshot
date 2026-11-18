@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { calculateTotals, monthlyCostCents, toCents, type Subscription } from '../src/subscriptions';
-import { exportCsv, importCsvInto, type CsvImportRecord, type CsvImportStore } from '../src/lib/csv';
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateTotals, monthlyCostCents, toCents, type Subscription } from '../src/subscriptions.ts';
+import { exportCsv, importCsvInto, type CsvImportRecord, type CsvImportStore } from '../src/lib/csv.ts';
 
 const accountA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const accountB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -61,9 +62,9 @@ describe('CSV backup and restore', () => {
     const result = await importCsvInto(csv, accountA, store);
     const restored = await store.list(accountA);
 
-    expect(result).toEqual({ imported: 5, skipped: 0 });
-    expect(restored).toHaveLength(5);
-    expect(calculateTotals(restored)).toEqual({ monthlyCents: 60224, yearlyCents: 722688 });
+    assert.deepEqual(result, { imported: 5, skipped: 0 });
+    assert.equal(restored.length, 5);
+    assert.deepEqual(calculateTotals(restored), { monthlyCents: 60224, yearlyCents: 722688 });
   });
 
   it('restores another account’s exported UUID file with fresh owner-scoped IDs', async () => {
@@ -76,12 +77,12 @@ describe('CSV backup and restore', () => {
     const restored = await store.list(accountB);
     const secondImport = await importCsvInto(csv, accountB, store);
 
-    expect(result).toEqual({ imported: 5, skipped: 0 });
-    expect(restored).toHaveLength(5);
-    expect(restored.map(row => row.id)).not.toEqual(sourceRows.map(row => row.id));
-    expect(calculateTotals(restored)).toEqual({ monthlyCents: 60224, yearlyCents: 722688 });
-    expect(secondImport).toEqual({ imported: 0, skipped: 5 });
-    expect(await store.list(accountB)).toHaveLength(5);
+    assert.deepEqual(result, { imported: 5, skipped: 0 });
+    assert.equal(restored.length, 5);
+    assert.notDeepEqual(restored.map(row => row.id), sourceRows.map(row => row.id));
+    assert.deepEqual(calculateTotals(restored), { monthlyCents: 60224, yearlyCents: 722688 });
+    assert.deepEqual(secondImport, { imported: 0, skipped: 5 });
+    assert.equal((await store.list(accountB)).length, 5);
   });
 
   it('skips all records when the same backup is imported a second time', async () => {
@@ -98,22 +99,26 @@ describe('CSV backup and restore', () => {
     await importCsvInto(csv, accountA, store);
     const secondImport = await importCsvInto(csv, accountA, store);
 
-    expect(secondImport).toEqual({ imported: 0, skipped: 5 });
-    expect(await store.list(accountA)).toHaveLength(5);
+    assert.deepEqual(secondImport, { imported: 0, skipped: 5 });
+    assert.equal((await store.list(accountA)).length, 5);
   });
 
   it('explains how to correct invalid headers or prices and imports no partial file', async () => {
     const store = new MemoryImportStore();
-    await expect(importCsvInto('Title,Cost,Frequency\nStreamBox,199,monthly', accountA, store))
-      .rejects.toThrow(/expected columns.*name.*price.*how often|name, price.*billing cycle/i);
+    await assert.rejects(
+      importCsvInto('Title,Cost,Frequency\nStreamBox,199,monthly', accountA, store),
+      /expected columns.*name.*price.*how often|name, price.*billing cycle/i,
+    );
 
     const invalidFile = [
       'Name,Price,How often',
       'StreamBox,199.00,monthly',
       'TuneHub,sixty-nine,monthly',
     ].join('\n');
-    await expect(importCsvInto(invalidFile, accountA, store))
-      .rejects.toThrow(/row 3.*price.*digits.*decimal/i);
-    expect(await store.list(accountA)).toHaveLength(0);
+    await assert.rejects(
+      importCsvInto(invalidFile, accountA, store),
+      /row 3.*price.*digits.*decimal/i,
+    );
+    assert.equal((await store.list(accountA)).length, 0);
   });
 });

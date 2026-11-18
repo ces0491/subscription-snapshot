@@ -1,6 +1,6 @@
 # Deploy Subscription Snapshot on Cloudflare Workers
 
-The app is a static React/Vite single-page application. Cloudflare serves the built `dist/` files as Worker static assets; there is no server-side Worker code. `wrangler.jsonc` configures the asset directory and SPA fallback. The Worker name is `subscription-snapshot` and must match the Cloudflare project name.
+The app is a static React single-page application bundled with esbuild. Cloudflare serves the built `dist/` files as Worker static assets; there is no server-side Worker code. `wrangler.jsonc` configures the asset directory and SPA fallback. The Worker name is `subscription-snapshot` and must match the Cloudflare project name.
 
 ## 1. Confirm the Supabase project
 
@@ -50,7 +50,7 @@ In the Worker dashboard, open **Settings → Builds** and add these under **Buil
 | `VITE_SUPABASE_URL` | Project URL from Supabase |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable key from Supabase |
 
-Vite reads these during the build and embeds them in the browser app. They are public app configuration, not secrets. Copy them from `.env.local` directly into Cloudflare if that file points to your production project. Never add a Supabase secret/service-role key. Do not put these under **runtime Variables & Secrets**; this app has no server-side code that reads runtime bindings.
+The esbuild build reads these and embeds them in the browser app. They are public app configuration, not secrets. Copy them from `.env.local` directly into Cloudflare if that file points to your production project. Never add a Supabase secret/service-role key. Do not put these under **runtime Variables & Secrets**; this app has no server-side code that reads runtime bindings.
 
 After saving build variables, trigger/retry the production build so the generated assets include them. If you enabled previews, provide the same two build variables for previews too; preview builds will then use the same Supabase project.
 

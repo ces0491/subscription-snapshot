@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { monthlyCostCents, sameIdentity, toCents, type BillingCycle, type Subscription, type SubscriptionInput } from '../subscriptions';
+import { monthlyCostCents, sameIdentity, toCents, type BillingCycle, type Subscription, type SubscriptionInput } from '../subscriptions.ts';
 
 export type CsvImportRecord = { id: string; name: string; priceCents: number; cycle: BillingCycle };
 export interface CsvImportStore {
