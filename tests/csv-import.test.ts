@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { calculateTotals, monthlyCostCents, toCents, type Subscription } from '../src/subscriptions.ts';
 import { exportCsv, importCsvInto, type CsvImportRecord, type CsvImportStore } from '../src/lib/csv.ts';
