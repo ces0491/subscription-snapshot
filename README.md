@@ -1,6 +1,6 @@
 # Subscription Snapshot
 
-A private, multi-user subscription tracker built with React, TypeScript, esbuild and Supabase. It supports email/password accounts, subscription management, integer-cent calculations, and CSV import/export. Cloudflare Workers serves the bundled build as static assets.
+A private, multi-user subscription tracker built with React, TypeScript, Vite and Supabase. It supports email/password accounts, subscription management, integer-cent calculations, and CSV import/export. Cloudflare Workers serves the bundled build as static assets.
 
 ## Run locally
 
