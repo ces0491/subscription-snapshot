@@ -1,6 +1,6 @@
 # Subscription Snapshot
 
-A private, multi-user subscription tracker built with React, TypeScript, Vite and Supabase. It supports email/password accounts, subscription management, integer-cent calculations, and CSV import/export.
+A private, multi-user subscription tracker built with React, TypeScript, Vite and Supabase. It supports email/password accounts, subscription management, integer-cent calculations, and CSV import/export. Cloudflare Workers serves the Vite build as static assets.
 
 ## Run locally
 
@@ -18,4 +18,4 @@ The migration creates the subscriptions table, its constraints, and owner-only R
 
 ## Deploy
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the manual GitHub, Supabase and Cloudflare Pages setup steps. The project is configured for `npm run build` with output in `dist/`.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the manual GitHub, Supabase and Cloudflare Workers setup steps. The project is configured for `npm run build` with output in `dist/`; `wrangler.jsonc` publishes that directory with SPA fallback routing.

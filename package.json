@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "deploy:worker": "wrangler deploy",
+    "deploy": "npm run build && npm run deploy:worker",
+    "preview:worker": "npm run build && wrangler dev",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -22,6 +25,7 @@
     "@types/papaparse": "^5.3.16",
     "typescript": "^5.9.3",
     "vite": "^7.1.7",
+    "wrangler": "^4.0.0",
     "vitest": "^3.2.4"
   }
 }

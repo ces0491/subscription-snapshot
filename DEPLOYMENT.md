@@ -1,89 +1,76 @@
-# Deploy Subscription Snapshot on the free plans
+# Deploy Subscription Snapshot on Cloudflare Workers
 
-This repository is already configured for a Vite production build (`npm run build`, output `dist/`). Git has an `origin` remote configured and the current branch is `main`. Follow these steps yourself to create accounts, add secrets to the provider dashboards, push the code and publish it.
+The app is a static React/Vite single-page application. Cloudflare serves the built `dist/` files as Worker static assets; there is no server-side Worker code. `wrangler.jsonc` configures the asset directory and SPA fallback. The Worker name is `subscription-snapshot` and must match the Cloudflare project name.
 
-## 1. Check Supabase
+## 1. Confirm the Supabase project
 
-Use the Supabase project already configured in your ignored `.env.local`, if that is the intended production project. Otherwise create a new Supabase project on the Free plan and replace the local URL and publishable key with that project's values.
+Use the Supabase project already configured in your ignored `.env.local`, if it is the intended production project. Otherwise create a Supabase project on the Free plan and use its URL and publishable key instead.
 
 In Supabase:
 
 1. Confirm the project is on the **Free** plan.
-2. Open **Authentication → Sign In / Providers → Email**. Enable email/password sign-ups and leave **Confirm email** disabled, as requested. This means users can register without proving they own the email address; no SMTP or sending domain is used.
-3. In **Project Settings → API** (or **API Keys**), locate the Project URL and publishable key. The browser app needs only those two public values. Do not use the `service_role` or secret key.
-4. Apply the database migration if it is not already applied. From this repository, run:
+2. Open **Authentication → Sign In / Providers → Email**. Enable email/password sign-ups and leave **Confirm email** disabled, as requested. Users can register without proving they own the email address; no SMTP or sending domain is involved.
+3. In **Project Settings → API** (or **API Keys**), locate the Project URL and publishable key. The browser app only uses these public values. Do not use the `service_role` or secret key.
+4. The SQL migration has already been run in the SQL Editor. Verify the `subscriptions` table exists and RLS is enabled.
 
-   ```powershell
-   npx supabase login
-   npx supabase link --project-ref YOUR_PROJECT_REF
-   npx supabase db push --remote
-   ```
+## 2. Confirm the GitHub branch
 
-   Use the project reference shown in the Supabase dashboard URL. The CLI may ask you to confirm the migration and/or enter the database password locally. Never put the database password in the app or paste it into chat. Verify that `subscriptions` exists and RLS is enabled in the Supabase dashboard.
-
-## 2. Push this repository to a private GitHub repository
-
-The local `origin` remote is already configured. First confirm it points to the private repository you intend to deploy. Do not publish `.env.local`; it is git-ignored. Then, in PowerShell from this project directory:
+The Worker configuration is on the GitHub `main` branch; you do not need to push this initial setup yourself. In GitHub, confirm the repository is private and contains `wrangler.jsonc`. For later local changes, check that `origin` still points to this repository, then push them from the project root:
 
 ```powershell
 git status
 git add -A
-git commit -m "Deploy subscription tracker"
-git push -u origin main
+git commit -m "Configure Cloudflare Worker deployment"
+git push origin main
 ```
 
-If this is the first push and GitHub reports that the remote has no repository, create a **private** repository on GitHub, then point `origin` at it before pushing:
+Keep the GitHub repository private. `.env.local` is git-ignored; never commit it.
 
-```powershell
-git remote set-url origin https://github.com/YOUR_GITHUB_NAME/YOUR_PRIVATE_REPOSITORY.git
-git push -u origin main
-```
+## 3. Connect the repository to Workers Builds
 
-GitHub Free supports private repositories. GitHub will prompt for its normal authentication if needed. Do not commit `.env.local` or any key file.
-
-## 3. Create the Cloudflare Pages site
-
-1. Create/sign in to a Cloudflare account and keep the account on the **Free** plan. No paid domain is needed; Cloudflare assigns a `*.pages.dev` address.
-2. In the Cloudflare dashboard, open **Workers & Pages → Create application → Pages → Connect to Git**.
-3. Connect GitHub. Grant the Cloudflare GitHub app access only to this private repository.
-4. Select the repository and set these build options:
+1. Sign in to Cloudflare and keep the account on the **Free** plan.
+2. Open **Workers & Pages → Create application** and connect to GitHub. Choose the private `subscription-snapshot` repository and grant Cloudflare repository access only to this project.
+3. Create the Worker using the name **`subscription-snapshot`**, matching `wrangler.jsonc`. Cloudflare deploys static assets using the config in that file; the single-page-app setting routes browser navigation back to `index.html`.
+4. In the build setup, select branch `main` and repository root `/`. Set:
 
    | Setting | Value |
    | --- | --- |
-   | Production branch | `main` |
-   | Root directory | `/` (repository root) |
-   | Framework preset | `Vite` (or `None` if Vite is not offered) |
    | Build command | `npm run build` |
-   | Build output directory | `dist` |
+   | Deploy command | `npm run deploy:worker` |
+   | Preview command | Leave the default or disable previews |
 
-5. After Pages creates the project, open **Settings → Environment variables**. Add the app's two build environment variables for **Production** and **Preview** (if you want preview builds to work):
+   Workers Builds runs the build command first, then the deploy command. The deploy script calls `wrangler deploy`, using the version pinned in this repository's lockfile.
 
-   | Name | Value |
-   | --- | --- |
-   | `VITE_SUPABASE_URL` | The Project URL from Supabase |
-   | `VITE_SUPABASE_PUBLISHABLE_KEY` | The publishable key from Supabase |
+## 4. Set the Supabase build variables
 
-   These values are read during the Vite build and become part of the public browser bundle. The publishable key is intended to be public; database security must come from RLS. Never add a Supabase secret or service-role key here. You can copy the two values from `.env.local` directly into Cloudflare without sharing them with me.
+In the Worker dashboard, open **Settings → Builds** and add these under **Build variables and secrets** for the production build:
 
-6. The first deployment may already have started before you saved those variables. After saving them, go to **Deployments** and retry the latest production deployment (or push a new commit). This rebuild is required so Vite includes the values in the public bundle. When it finishes, Cloudflare shows your public `https://<project-name>.pages.dev` URL. The Git integration will deploy later pushes to `main` automatically.
+| Name | Value |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Project URL from Supabase |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable key from Supabase |
 
-## 4. Set Supabase redirect URLs and check the live site
+Vite reads these during the build and embeds them in the browser app. They are public app configuration, not secrets. Copy them from `.env.local` directly into Cloudflare if that file points to your production project. Never add a Supabase secret/service-role key. Do not put these under **runtime Variables & Secrets**; this app has no server-side code that reads runtime bindings.
 
-In Supabase, open **Authentication → URL Configuration**:
+After saving build variables, trigger/retry the production build so the generated assets include them. If you enabled previews, provide the same two build variables for previews too; preview builds will then use the same Supabase project.
 
-- Set **Site URL** to the exact Cloudflare `pages.dev` URL from the successful deployment.
-- Add the exact production URL and `http://localhost:5173/**` under **Redirect URLs**.
+## 5. Configure the production URL in Supabase
 
-Then open the live site and check:
+After a successful deployment, Cloudflare provides a `workers.dev` URL. In Supabase, open **Authentication → URL Configuration**:
 
-1. Create an account and sign in. With email confirmation off, sign-up should return a session immediately; no email should be required.
-2. Add, edit and delete a subscription; check totals and CSV export/import.
-3. Sign up a second test account and verify its list is separate. Delete any disposable test records from the app afterward.
+- Set **Site URL** to the exact `workers.dev` URL Cloudflare assigned.
+- Add that production URL and `http://localhost:5173/**` under **Redirect URLs**.
 
-## Free-plan limits to keep in mind
+## 6. Check the live app
 
-- Supabase Free currently includes 500 MB of database storage and 5 GB of egress. Free projects may be paused after a week of low activity, and automatic database backups are not included. Keep CSV exports and the SQL migration somewhere safe.
-- Cloudflare Pages Free currently allows 500 builds per month, one concurrent build and a 20-minute build timeout.
-- Cloudflare Pages gives the site a `pages.dev` address for free. Buying or connecting a custom domain is optional and can cost money.
+1. Open the `workers.dev` address.
+2. Create an account and sign in. Since email confirmation is disabled, sign-up should create a session immediately without sending an email.
+3. Add, edit and delete a subscription; check the totals and CSV import/export.
+4. Create a second test account and confirm it has its own separate list. Delete disposable test records afterward.
 
-Limits can change; check the live provider pricing and limit pages before launch.
+## Free-plan limits and costs
+
+- This app uses only Worker static assets, which Cloudflare currently serves with free, unlimited requests and no additional asset storage charge. Workers Builds currently includes 3,000 build minutes per month, one concurrent build and a 20-minute build timeout. A custom domain is optional; use the free `workers.dev` address.
+- Supabase Free currently includes 500 MB of database storage and 5 GB of egress. Low-activity projects can be paused after a week, and automatic database backups are not included. Keep periodic CSV exports and the SQL migration somewhere safe.
+
+Provider limits and dashboard labels can change; check the linked official documentation before launch.
