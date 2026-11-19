@@ -1,21 +1,81 @@
 # Subscription Snapshot
 
-A private, multi-user subscription tracker built with React, TypeScript, Vite and Supabase. It supports email/password accounts, subscription management, integer-cent calculations, and CSV import/export. Cloudflare Workers serves the bundled build as static assets.
+The starter app for **Code with AI**, a free course from [Sheet Solved Learn](https://learn.sheetsolved.com). It's a small subscription tracker: you sign up, add your subscriptions, and see what they cost a month and a year. The course has you work on it with a coding agent.
 
-## Run locally
+Make your own copy with **Use this template**, keep it private, and clone your copy. The course's Module 0 walks you through it.
 
-1. Copy `.env.example` to `.env.local`.
-2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` using your Supabase project values. Never use a Supabase secret or service-role key in the browser app.
-3. Install dependencies with `npm install`.
-4. Apply the migration in `supabase/migrations/` to the project.
-5. Run `npm run dev`.
+It's built with React, TypeScript and Vite, keeps its data in Supabase, and runs on Cloudflare Workers. Both have free plans, and nothing here needs a paid one.
 
-Run checks with `npm test` and `npm run build`.
+## The brief
 
-## Database and account setup
+**Who it's for:** you, and anyone else who signs up, each seeing only their own list.
 
-The migration creates the subscriptions table, its constraints, and owner-only Row Level Security policies. Email confirmation is disabled by design, so no SMTP service or sending domain is needed. Supabase will treat any email entered at sign-up as confirmed; it does not verify ownership.
+**What it does:**
 
-## Deploy
+- Sign up and sign in with an email address.
+- Add a subscription with a name, a price in rand, and how often you pay: monthly, quarterly or yearly.
+- Show what each subscription costs per month.
+- Show the total per month and per year.
+- Edit and delete subscriptions.
+- Download the list as a CSV file, and load a CSV file back in.
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the manual GitHub, Supabase and Cloudflare Workers setup steps. The project is configured for `npm run build` with output in `dist/`; `wrangler.jsonc` publishes that directory with SPA fallback routing.
+**What it must never do:**
+
+- show one person's subscriptions to anyone else
+- accept a negative price or something that isn't a number
+- show a total that doesn't match the subscriptions listed
+- add the same subscriptions twice when the same file is loaded twice
+
+## Known answers
+
+Check the app against these after a change. These five subscriptions are also in `examples/subscriptions.csv`.
+
+| Name | Price | How often | Per month |
+| --- | --- | --- | --- |
+| StreamBox | R199.00 | monthly | R199.00 |
+| TuneHub | R69.99 | monthly | R69.99 |
+| CloudVault | R1,000.00 | yearly | R83.33 |
+| NewsDaily | R450.00 | quarterly | R150.00 |
+| PhotoPro | R1,199.00 | yearly | R99.92 |
+
+The totals are R602.24 a month and R7,226.88 a year. The app shows amounts the South African way, such as R 602,24.
+
+These catch the app out if it gets something wrong:
+
+| Try | Right answer |
+| --- | --- |
+| Alpha R1,000, Beta R100 and Gamma R400, all yearly, on an empty list | R125.00 a month and R1,500.00 a year. The rows show 83.33, 8.33 and 33.33, which add up to a cent less |
+| A price of -50 | Refused, with a message |
+| A price of "abc", then "12abc" | Both refused, with a message |
+| A price typed as "69,99" | Saved as R69.99 |
+| `examples/subscriptions.csv` loaded twice into an empty account | Five subscriptions and the same totals |
+| A second account | None of the first account's list |
+
+## Run it on your laptop
+
+The app needs a free Supabase project for its data and sign-in.
+
+1. Create a project on Supabase's free plan. If it asks whether to expose new tables automatically, leave that unticked, as Supabase recommends.
+2. Under **Authentication**, in the email provider's settings, turn **Confirm email** off. Sign-up then sends no email, and anyone can sign up with an address they don't own, so keep the app to made-up data.
+3. Open the **SQL Editor** and run the file in `supabase/migrations/`. It makes the subscriptions table, and the rules that let each account read and change only its own rows.
+4. Copy `.env.example` to `.env.local`, and put in your project's URL and publishable key. Never use the secret or service-role key, which gets round the rules in step 3. Git ignores `.env.local`.
+5. Run `npm install`, then `npm run dev`.
+
+`npm test` runs the tests, and `npm run build` builds the app. `node scripts/check-anonymous-read.mjs` checks that the publishable key on its own can't read the subscriptions table.
+
+## Put it online
+
+`DEPLOYMENT.md` has the steps, on Cloudflare Workers' free plan.
+
+## What's where
+
+| Path | What's there |
+| --- | --- |
+| `src/App.tsx` | The page: sign-in, the list, the form, the totals and the CSV buttons |
+| `src/subscriptions.ts` | Prices, monthly costs and totals, and an in-memory list some tests use |
+| `src/lib/subscription-service.ts` | Saving, listing and deleting through Supabase |
+| `src/lib/csv.ts` | The CSV download and load |
+| `src/lib/auth.ts`, `src/lib/supabase.ts` | Sign-in, and the connection to Supabase |
+| `supabase/migrations/` | The subscriptions table and its rules |
+| `tests/` | The automated tests |
+| `examples/subscriptions.csv` | The five subscriptions from the known answers |
