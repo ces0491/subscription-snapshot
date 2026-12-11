@@ -13,7 +13,7 @@ Before you start, set up the database as the README says, and read each service'
 
 ## 2. Give the build the database's public values
 
-In the Worker's **Settings**, under **Builds**, add these to **Build variables and secrets**:
+In the Worker's **Settings**, in the **Build** section, add these under **Variables and secrets**. The Worker has a second list with the same heading outside the Build section, for the running Worker, and the build doesn't read that one:
 
 | Name | Value |
 | --- | --- |

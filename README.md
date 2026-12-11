@@ -55,10 +55,10 @@ These catch the app out if it gets something wrong:
 
 The app needs a free Supabase project for its data and sign-in.
 
-1. Create a project on Supabase's free plan. If it asks whether to expose new tables automatically, leave that unticked, as Supabase recommends.
+1. Create a project on Supabase's free plan. Untick **Grant API access to new tables automatically**, as Supabase recommends. It may be ticked to begin with.
 2. Under **Authentication**, in the email provider's settings, turn **Confirm email** off. Sign-up then sends no email, and anyone can sign up with an address they don't own, so keep the app to made-up data.
 3. Open the **SQL Editor** and run the file in `supabase/migrations/`. It makes the subscriptions table, and the rules that let each account read and change only its own rows.
-4. Copy `.env.example` to `.env.local`, and put in your project's URL and publishable key. Never use the secret or service-role key, which gets round the rules in step 3. Git ignores `.env.local`.
+4. Copy `.env.example` to `.env.local`, and put in your project's URL and publishable key. Supabase's **Connect** panel may show them under the names another framework uses, such as `NEXT_PUBLIC_SUPABASE_URL`, so keep the names in `.env.example` and copy only the values. Never use the secret or service-role key, which gets round the rules in step 3. Git ignores `.env.local`.
 5. Run `npm install`, then `npm run dev`.
 
 `npm test` runs the tests, and `npm run build` builds the app. `node scripts/check-anonymous-read.mjs` checks that the publishable key on its own can't read the subscriptions table.
